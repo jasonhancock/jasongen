@@ -53,6 +53,29 @@ type {{ $m.Name }} struct {
 {{ end }}
 {{ end }}
 
+{{ range .Results }}
+// {{ .TypeName }} is the result of the {{ .OperationName }} operation.
+type {{ .TypeName }} struct {
+	// StatusCode is the HTTP status code of the response. It is one of:
+	// {{ .StatusList }}.
+	// When returned by a service, zero means {{ .DefaultStatus }}.
+	StatusCode int
+{{- if .BodyType }}
+
+	// Body is the response body.
+{{- if .NoBodyStatusList }} It is not sent for {{ .NoBodyStatusList }}.{{ end }}
+	Body {{ .BodyType }}
+{{- end }}
+{{- range .Headers }}
+
+	{{ printf "%s is the %s response header. %s" .Field .Name .Description | trim | formatComment }}
+	// It is not sent when empty.
+	{{ .Field }} string
+{{- end }}
+}
+
+{{ end }}
+
 {{ range .Handlers }}
 {{- if .Params.HasParams }}
 func get{{ typename .Name }}Params(r *http.Request) ({{typename .Name}}Params, error) {

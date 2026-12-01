@@ -289,6 +289,15 @@ func templateDataFrom(
 					return TemplateData{}, fmt.Errorf("getting response type %s: %w", op.OperationId, err)
 				}
 
+				h.Result, err = getResult(op, h.ResponseType, h.IsFileDownload)
+				if err != nil {
+					return TemplateData{}, fmt.Errorf("getting result %s: %w", op.OperationId, err)
+				}
+				if h.Result != nil {
+					h.ResponseType = h.Result.TypeName
+					data.Results = append(data.Results, *h.Result)
+				}
+
 				var bodyModel *Model
 				h.RequestBodyType, bodyModel, err = getRequestBodyType(op)
 				if err != nil {
@@ -363,6 +372,14 @@ func templateDataFrom(
 
 	sort.Slice(data.Handlers, func(i, j int) bool { return data.Handlers[i].ExportedName() < data.Handlers[j].ExportedName() })
 	sort.Slice(data.Models, func(i, j int) bool { return data.Models[i].Name < data.Models[j].Name })
+	sort.Slice(data.Results, func(i, j int) bool { return data.Results[i].TypeName < data.Results[j].TypeName })
+	for _, r := range data.Results {
+		for _, m := range data.Models {
+			if m.Name == r.TypeName {
+				return TemplateData{}, fmt.Errorf("model %q conflicts with the result type generated for %s", m.Name, r.OperationName)
+			}
+		}
+	}
 	for i := 1; i < len(data.Models); i++ {
 		if data.Models[i].Name == data.Models[i-1].Name {
 			return TemplateData{}, fmt.Errorf("multiple models named %q", data.Models[i].Name)
@@ -1291,6 +1308,7 @@ type TemplateData struct {
 	PkgModels        string
 	HasFileDownloads bool
 	Language         string
+	Results          []Result
 }
 
 type Models []Model
@@ -1373,6 +1391,9 @@ type Handler struct {
 	ErrorResponseTypes []errorResponse
 	PkgModels          string
 	IsFileDownload     bool
+	// Result is set when the operation returns a generated <Operation>Result type
+	// (see getResult). When set, ResponseType is the Result's type name.
+	Result *Result
 }
 
 func (h Handler) Comment() string {
