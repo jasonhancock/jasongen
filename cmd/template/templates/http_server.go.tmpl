@@ -149,6 +149,28 @@ func (s *HTTPServer) {{ .UnexportedName }}(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(resp)))
     w.WriteHeader({{ .SuccessStatusCode }})
 	w.Write(resp)
+{{ else if .Result -}}
+	status := resp.StatusCode
+	if status == 0 {
+		status = {{ .Result.DefaultStatus }}
+	}
+{{- range .Result.Headers }}
+	if resp.{{ .Field }} != "" {
+		w.Header().Set({{ .Name | quote }}, resp.{{ .Field }})
+	}
+{{- end }}
+{{- if not .Result.BodyType }}
+	s.respond.With(w, r, status, nil)
+{{- else if .Result.NoBodyStatusList }}
+	switch status {
+	case {{ .Result.NoBodyStatusList }}:
+		s.respond.With(w, r, status, nil)
+	default:
+		s.respond.With(w, r, status, resp.Body)
+	}
+{{- else }}
+	s.respond.With(w, r, status, resp.Body)
+{{- end }}
 {{ else -}}
 	s.respond.With(w, r, {{ .SuccessStatusCode }}, {{ if .ResponseType }}resp{{ else }}nil{{ end}})
 {{ end -}}

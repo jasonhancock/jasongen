@@ -1,0 +1,114 @@
+tags:
+  - name: widgets
+    description: Widget related endpoints
+paths:
+  /v1/widgets:
+    get:
+      tags:
+        - widgets
+      summary: Get a list of all widgets.
+      description: Gets a list of all widgets. Supports conditional requests.
+      operationId: WidgetsList
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        '200':
+          description: successful operation
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WidgetList'
+        '304':
+          description: not modified
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '500':
+          description: internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+        - widgets
+      summary: Create a widget.
+      description: Creates a widget
+      operationId: WidgetCreate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Widget'
+        required: true
+      responses:
+        '201':
+          description: created
+          headers:
+            Location:
+              description: The URL of the created widget.
+              schema:
+                type: string
+  /v1/widgets/count:
+    get:
+      tags:
+        - widgets
+      summary: Count widgets.
+      description: Counts the widgets
+      operationId: WidgetsCount
+      responses:
+        '200':
+          description: successful operation
+          headers:
+            X-Total-Count:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WidgetCount'
+components:
+  parameters:
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      schema:
+        type: string
+  headers:
+    ETag:
+      description: Identifies the current version of the representation.
+      schema:
+        type: string
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+    Widget:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+    WidgetCount:
+      type: object
+      required:
+        - count
+      properties:
+        count:
+          type: integer
+    WidgetList:
+      type: object
+      required:
+        - widgets
+      properties:
+        widgets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Widget'

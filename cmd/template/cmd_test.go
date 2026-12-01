@@ -250,6 +250,88 @@ components:
 `,
 			`multiple models named "WidgetCreateRequest"`,
 		},
+		{
+			"non-string response header",
+			`
+paths:
+  /v1/widgets:
+    get:
+      operationId: WidgetsCount
+      responses:
+        '204':
+          description: successful operation
+          headers:
+            X-Total-Count:
+              schema:
+                type: integer
+`,
+			`only string response headers are supported`,
+		},
+		{
+			"response header with a binary response",
+			`
+paths:
+  /v1/widgets:
+    get:
+      operationId: WidgetDownload
+      responses:
+        '200':
+          description: successful operation
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+`,
+			`only supported for JSON or empty response bodies`,
+		},
+		{
+			"response header conflicts with result field",
+			`
+paths:
+  /v1/widgets:
+    get:
+      operationId: WidgetsList
+      responses:
+        '204':
+          description: successful operation
+          headers:
+            Status-Code:
+              schema:
+                type: string
+`,
+			`conflicts with the StatusCode field`,
+		},
+		{
+			"result type conflicts with a model",
+			`
+paths:
+  /v1/widgets:
+    get:
+      operationId: WidgetsList
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WidgetsListResult'
+        '304':
+          description: not modified
+components:
+  schemas:
+    WidgetsListResult:
+      type: object
+      properties:
+        name:
+          type: string
+`,
+			`model "WidgetsListResult" conflicts with the result type generated for WidgetsList`,
+		},
 	}
 
 	for _, tt := range tests {

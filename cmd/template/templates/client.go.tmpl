@@ -84,10 +84,36 @@ func (c *Client) {{ .ExportedName }}({{ .TypeList $.Language}} ) {{ if .IsFileDo
 {{- if .Params.HasHeaderParams }}
         Headers(qp.getHeaders()...).
 {{- end }}
+{{- if .Result }}
+        Success(recordStatus(&data.StatusCode, {{ .Result.StatusList }})).
+{{- else }}
         Success(httpc.StatusIn({{ .SuccessStatusCode }})).
+{{- end }}
         RetryStatus(nonRetryStatuses).
 		NotFound(httpc.StatusIn(http.StatusNotFound)).
-{{ if and (not .IsFileDownload) .ResponseType }}
+{{- if .Result }}
+{{- if .Result.Headers }}
+		ResponseHeaders(func(h http.Header) {
+{{- range .Result.Headers }}
+			data.{{ .Field }} = h.Get({{ .Name | quote }})
+{{- end }}
+		}).
+{{- end }}
+{{- if .Result.BodyType }}
+		Decode(func(r io.Reader) error {
+{{- if .Result.NoBodyStatusList }}
+			switch data.StatusCode {
+			case {{ .Result.NoBodyStatusList }}:
+				return nil
+			}
+{{- end }}
+			return json.NewDecoder(r).Decode(&data.Body)
+		}).
+{{- if .SuccessContentType }}
+		Header("Accept", {{ .SuccessContentType | quote }}).
+{{- end }}
+{{- end }}
+{{ else if and (not .IsFileDownload) .ResponseType }}
 {{ if .IsTextPlain }}
 		Decode(func(r io.Reader) error {
 			var err error
@@ -123,6 +149,18 @@ func (c *Client) {{ .ExportedName }}({{ .TypeList $.Language}} ) {{ if .IsFileDo
 {{ else -}}
 	return {{ if .ResponseType }}data, {{ end }} err
 {{ end -}}
+}
+{{ end }}
+
+{{ if .Results }}
+// recordStatus returns a httpc.StatusFn that accepts the given statuses as
+// successful and records the status of the response in dst.
+func recordStatus(dst *int, status int, rest ...int) httpc.StatusFn {
+	ok := httpc.StatusIn(status, rest...)
+	return func(status int) bool {
+		*dst = status
+		return ok(status)
+	}
 }
 {{ end }}
 
